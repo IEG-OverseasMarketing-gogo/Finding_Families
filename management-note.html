@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>관리 노트</title>
+<style>
+:root{--bg:#f6f5f1;--card:#fff;--ink:#232323;--mut:#7a776e;--line:#e4e1d8;--acc:#2f6f5e;--acc2:#e8f2ee;--hi:#2e9a62;--mid:#e0a526;--lo:#d4533f;--warn:#fff4e5}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 -apple-system,"Malgun Gothic","Apple SD Gothic Neo",sans-serif}
+header{position:sticky;top:0;z-index:5;background:#fff;border-bottom:1px solid var(--line);padding:10px 14px;display:flex;align-items:center;gap:10px}
+header h1{font-size:17px;margin:0;flex:1}
+.pill{font-size:12px;padding:3px 9px;border-radius:99px;background:#eee;color:var(--mut);cursor:pointer;white-space:nowrap}
+.pill.ok{background:var(--acc2);color:var(--acc)}.pill.err{background:#fde8e4;color:var(--lo)}
+nav{display:flex;gap:4px;padding:8px 10px;background:#fff;border-bottom:1px solid var(--line);overflow-x:auto;position:sticky;top:51px;z-index:4}
+nav button{border:0;background:none;padding:8px 14px;border-radius:8px;font:inherit;color:var(--mut);white-space:nowrap;cursor:pointer}
+nav button.on{background:var(--acc);color:#fff}
+main{max-width:980px;margin:0 auto;padding:14px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px;margin-bottom:12px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 12px}
+.stat b{display:block;font-size:20px}.stat span{font-size:12px;color:var(--mut)}
+.bar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+input,select,textarea{font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:#fff;max-width:100%}
+textarea{width:100%;min-height:70px}
+.bar input{flex:1;min-width:140px}
+.btn{border:0;background:var(--acc);color:#fff;padding:8px 14px;border-radius:8px;font:inherit;cursor:pointer}
+.btn.sec{background:#fff;color:var(--acc);border:1px solid var(--acc)}
+.btn.del{background:#fff;color:var(--lo);border:1px solid var(--lo)}
+.btn.sm{padding:4px 10px;font-size:13px}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:10px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;cursor:pointer}
+.card:hover{border-color:var(--acc)}
+.card h3{margin:0 0 4px;font-size:16px;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.tag{font-size:11px;padding:2px 8px;border-radius:99px;background:#eee;color:#555;font-weight:400}
+.tag.pre{background:#fff1d6;color:#8a5a00}.tag.post{background:var(--acc2);color:var(--acc)}
+.sub{font-size:13px;color:var(--mut)}
+.row{font-size:13px;margin-top:5px}
+.late{color:var(--lo);font-weight:600}
+.prog{height:6px;background:#eee;border-radius:9px;overflow:hidden;margin-top:4px}
+.prog i{display:block;height:100%;background:var(--hi)}
+.empty{padding:30px;text-align:center;color:var(--mut)}
+.list .it{background:#fff;border:1px solid var(--line);border-radius:10px;padding:9px 12px;margin-bottom:6px;display:flex;gap:8px;align-items:center;cursor:pointer;flex-wrap:wrap}
+.list .it .g{flex:1;min-width:160px}
+.ov{position:fixed;inset:0;background:rgba(0,0,0,.4);display:none;z-index:20;align-items:flex-start;justify-content:center;overflow:auto;padding:16px 8px}
+.ov.on{display:flex}
+.modal{background:#fff;border-radius:14px;width:100%;max-width:680px;padding:16px;margin:auto 0}
+.modal h2{margin:0 0 10px;font-size:18px;display:flex;justify-content:space-between;align-items:center}
+.x{background:none;border:0;font-size:22px;cursor:pointer;color:var(--mut)}
+.tabs{display:flex;gap:4px;margin-bottom:12px;border-bottom:1px solid var(--line)}
+.tabs button{border:0;background:none;padding:8px 12px;font:inherit;cursor:pointer;color:var(--mut);border-bottom:2px solid transparent}
+.tabs button.on{color:var(--acc);border-color:var(--acc);font-weight:600}
+.fg{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.fg label{display:block;font-size:12px;color:var(--mut)}
+.fg label input,.fg label select{width:100%;margin-top:2px;color:var(--ink);font-size:15px}
+.fg .full{grid-column:1/-1}
+@media(max-width:520px){.fg{grid-template-columns:1fr}}
+.grid{display:grid;grid-template-columns:repeat(10,1fr);gap:4px;margin:8px 0}
+.gc{border:1px solid var(--line);background:#f1f0eb;border-radius:6px;padding:6px 0;cursor:pointer;font:inherit;font-size:13px}
+.gc.hi{background:var(--hi);color:#fff;border-color:var(--hi)}.gc.mid{background:var(--mid);color:#fff;border-color:var(--mid)}.gc.lo{background:var(--lo);color:#fff;border-color:var(--lo)}.gc.on{background:#9aa;color:#fff}
+.leg{font-size:12px;color:var(--mut)}.leg b{display:inline-block;width:10px;height:10px;border-radius:3px;vertical-align:-1px;margin:0 3px 0 8px}
+.actions{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}.actions .sp{flex:1}
+.radio{display:flex;gap:6px}.radio label{display:flex!important;align-items:center;gap:4px;font-size:15px!important;color:var(--ink)!important;border:1px solid var(--line);padding:6px 14px;border-radius:8px;cursor:pointer}
+.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#333;color:#fff;padding:9px 16px;border-radius:9px;font-size:14px;z-index:40;display:none}
+.alert{background:#fdecea;border:1px solid #f3b9b1;border-radius:10px;padding:10px 12px;margin-bottom:12px;font-size:14px}.alert b{color:var(--lo)}.chip{display:inline-block;margin:4px 4px 0 0;padding:3px 10px;border-radius:99px;background:#fff;border:1px solid #f3b9b1;cursor:pointer;font-size:13px}
+.note{background:var(--warn);border-radius:8px;padding:8px 10px;font-size:13px;margin:8px 0}
+</style>
+</head>
+<body>
+<header><h1>📒 관리 노트</h1><span id="pill" class="pill" onclick="openSettings()">로컬 저장</span><button class="btn sec sm" onclick="openSettings()">⚙ 설정</button></header>
+<nav id="nav"></nav>
+<main id="main"></main>
+<div class="ov" id="ov"><div class="modal" id="md"></div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+/* ---------- 상수 ---------- */
+const SEED=['샘 리처드 교수님','남영미 박사님','배로나 박사님','엘리자베스','롤라','이지아','별아','소율','사라','예브게니아','레이첼','외숙모','서민','서윤','서경','박지순','신디','손희진','이아정','흐아이트엉','아니타','박예랑','로즐린'];
+const STAGES=['침례 전','침례 후'], KINDS=['연결명단','관리목록'];
+const AGES=['','10대','20대','30대','40대','50대','60대','70대 이상'];
+const FREQS=['','매일','주 2~3회','주 1회','격주','월 1회','비정기'];
+const METHODS=['만남','전화','메시지','화상','방문','기타'];
+const REMIND=7; // 이 일수 이상 연락이 없으면 알림
+const UND={상:'hi',중:'mid',하:'lo'};
+const TABS=[['manage','관리 목록'],['connect','연결명단'],['study','공부·출석'],['contacts','연락 기록']];
+
+/* ---------- 유틸 ---------- */
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const uid=p=>p+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const daysSince=d=>d?Math.floor((new Date(today())-new Date(d))/864e5):null;
+const byDate=(a,b)=>(a.date||'').localeCompare(b.date||'')||(a.updatedAt||'').localeCompare(b.updatedAt||'');
+function toast(m){const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>t.style.display='none',2600)}
+const opts=(arr,sel)=>arr.map(v=>`<option value="${esc(v)}" ${v===sel?'selected':''}>${esc(v||'선택 안 함')}</option>`).join('');
+
+/* ---------- 상태 ---------- */
+function newPerson(o={}){return Object.assign({id:uid('p'),name:'',kind:'관리목록',stage:'침례 전',origin:'',ageGroup:'',connPlace:'',connDate:'',connHow:'',freq:'',baseCount:0,baptismDate:'',memo:'',updatedAt:new Date().toISOString()},o)}
+let S=JSON.parse(localStorage.getItem('mn_state')||'null');
+const DEFAULT_URL='https://script.google.com/macros/s/AKfycbxvdkKgN5iOx3IhfSp42BXfFAiNjN0NgveiQFMSDsWeZo8wRAIROvuSDSO0CT1qQI76/exec';
+let CFG=Object.assign({url:'',token:''},JSON.parse(localStorage.getItem('mn_cfg')||'{}'));
+if(!CFG.url)CFG.url=DEFAULT_URL;
+let Q=JSON.parse(localStorage.getItem('mn_queue')||'[]');
+if(!S)S={people:SEED.map(n=>newPerson({name:n})),logs:[],studies:[],chapters:Array(50).fill('')};
+let tab='manage',F={q:'',stage:'',sort:'name',person:''},syncState='';
+function persist(){localStorage.setItem('mn_state',JSON.stringify(S));localStorage.setItem('mn_queue',JSON.stringify(Q))}
+function stamp(o){o.updatedAt=new Date().toISOString();return o}
+function op(type,table,x){Q.push(type==='upsert'?{type,table,row:x}:type==='delete'?{type,table,id:x}:{type:'chapters',list:x});persist();flush()}
+const P=id=>S.people.find(p=>p.id===id);
+
+/* ---------- 구글 시트 동기화 ---------- */
+async function api(body){
+  const r=await fetch(CFG.url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(Object.assign({token:CFG.token},body))});
+  const j=await r.json();if(!j.ok)throw new Error(j.error||'오류');return j;
+}
+let flushing=false;
+async function flush(){
+  setPill();
+  if(!CFG.url||flushing||!Q.length)return;
+  flushing=true;syncState='sync';setPill();
+  try{
+    while(Q.length){await api({ops:Q.slice(0,25)});Q.splice(0,Math.min(25,Q.length));persist();setPill()}
+    syncState='ok';
+  }catch(e){syncState='err';console.warn(e)}
+  flushing=false;setPill();
+}
+function setPill(){
+  const p=$('#pill');
+  if(!CFG.url){p.textContent='로컬 저장 (시트 미연결)';p.className='pill';return}
+  if(syncState==='sync'){p.textContent='동기화 중…';p.className='pill';return}
+  if(Q.length){p.textContent=`대기 ${Q.length}건`;p.className='pill err';return}
+  p.textContent='시트 동기화됨 ✓';p.className='pill ok';
+}
+async function pull(force){
+  const r=await fetch(CFG.url+(CFG.url.includes('?')?'&':'?')+'action=all&token='+encodeURIComponent(CFG.token));
+  const j=await r.json();if(!j.ok)throw new Error(j.error||'오류');
+  if(!j.people.length&&!force)return 'empty';
+  S.people=j.people.map(p=>newPerson(Object.assign({},p,{baseCount:Number(p.baseCount)||0})));
+  S.logs=j.logs;S.studies=j.studies;
+  S.chapters=Array.from({length:50},(_,i)=>(j.chapters&&j.chapters[i])||'');
+  Q=[];persist();return 'ok';
+}
+async function startup(){
+  render();
+  if(!CFG.url)return;
+  await flush();
+  if(Q.length)return;
+  try{const r=await pull(false);if(r==='empty')toast('시트가 비어 있어요. 설정에서 "시트로 올리기"를 눌러 주세요.');else{render();syncState='ok';setPill()}}
+  catch(e){syncState='err';setPill();toast('시트 불러오기 실패: '+e.message)}
+}
+
+/* ---------- 통계 ---------- */
+function pstats(p){
+  const logs=S.logs.filter(l=>l.personId===p.id).sort(byDate);
+  const st=S.studies.filter(s=>s.personId===p.id).sort(byDate);
+  const last=logs.length?logs[logs.length-1].date:'';
+  const done=new Set(st.filter(s=>s.stage==='침례 후').map(s=>String(s.chapter))).size;
+  const lastSt=st[st.length-1];
+  return{logs,st,count:(Number(p.baseCount)||0)+logs.length,last,since:daysSince(last),done,lastSt,
+    att:st.length?Math.round(st.filter(s=>s.attended==='O').length/st.length*100):null}
+}
+
+/* ---------- 렌더 ---------- */
+function render(){
+  $('#nav').innerHTML=TABS.map(([k,n])=>`<button class="${k===tab?'on':''}" onclick="go('${k}')">${n}</button>`).join('');
+  const m=$('#main');
+  const bn=dueBanner();
+  if(tab==='manage'||tab==='connect')m.innerHTML=peopleView(tab==='manage'?'관리목록':'연결명단');
+  else if(tab==='study')m.innerHTML=studyView();
+  else m.innerHTML=contactView();
+  m.innerHTML=bn+m.innerHTML;
+  setPill();
+}
+function dueList(){
+  return S.people.filter(p=>p.kind==='관리목록').map(p=>({p,s:pstats(p)})).filter(x=>x.s.since===null||x.s.since>=REMIND).sort((a,b)=>(b.s.since??9999)-(a.s.since??9999));
+}
+function dueBanner(){
+  const d=dueList();if(!d.length)return '';
+  return `<div class="alert">🔔 <b>${d.length}명</b>에게 연락할 때예요 (마지막 연락 ${REMIND}일 이상 경과)<br>${d.map(x=>`<span class="chip" onclick="openPerson('${x.p.id}');switchTab('contact')">${esc(x.p.name)} · ${x.s.since===null?'기록 없음':x.s.since+'일'}</span>`).join('')}</div>`;
+}
+function notifyDue(){
+  if(!('Notification' in window)||Notification.permission!=='granted')return;
+  const d=dueList();if(!d.length)return;
+  const k='mn_notified',t=today();if(localStorage.getItem(k)===t)return;
+  localStorage.setItem(k,t);
+  new Notification('📒 연락할 시간이에요',{body:d.slice(0,8).map(x=>x.p.name).join(', ')+(d.length>8?` 외 ${d.length-8}명`:'')});
+}
+async function askNotify(){
+  if(!('Notification' in window)){toast('이 브라우저는 알림을 지원하지 않아요');return}
+  const r=await Notification.requestPermission();
+  toast(r==='granted'?'알림을 켰어요 ✓':'알림이 허용되지 않았어요');if(r==='granted'){localStorage.removeItem('mn_notified');notifyDue()}
+}
+function go(t){tab=t;render()}
+function peopleView(kind){
+  const all=S.people.filter(p=>p.kind===kind);
+  let l=all.filter(p=>(!F.stage||p.stage===F.stage)&&(!F.q||(p.name+p.origin+p.connPlace).includes(F.q)));
+  const ps=new Map(l.map(p=>[p.id,pstats(p)]));
+  l.sort((a,b)=>F.sort==='late'?((ps.get(b.id).since??9999)-(ps.get(a.id).since??9999)):F.sort==='prog'?(ps.get(b.id).done-ps.get(a.id).done):a.name.localeCompare(b.name,'ko'));
+  const mg=S.people.filter(p=>p.kind==='관리목록');
+  const late=mg.filter(p=>{const s=pstats(p);return s.since===null||s.since>=REMIND}).length;
+  const stats=kind==='관리목록'?`<div class="stats"><div class="stat"><b>${mg.length}</b><span>관리 인원</span></div><div class="stat"><b>${mg.filter(p=>p.stage==='침례 전').length}</b><span>침례 전</span></div><div class="stat"><b>${mg.filter(p=>p.stage==='침례 후').length}</b><span>침례 후</span></div><div class="stat"><b>${late}</b><span>7일+ 미연락</span></div><div class="stat"><b>${S.people.filter(p=>p.kind==='연결명단').length}</b><span>연결명단</span></div></div>`:'';
+  const bar=`<div class="bar"><input placeholder="이름·출신·장소 검색" value="${esc(F.q)}" oninput="F.q=this.value;render();this.focus()"><select onchange="F.stage=this.value;render()"><option value="">단계 전체</option>${opts(STAGES,F.stage)}</select><select onchange="F.sort=this.value;render()"><option value="name" ${F.sort==='name'?'selected':''}>이름순</option><option value="late" ${F.sort==='late'?'selected':''}>오래 연락 안 한 순</option><option value="prog" ${F.sort==='prog'?'selected':''}>진도 많은 순</option></select><button class="btn" onclick="openPerson(null,'${kind}')">＋ 추가</button></div>`;
+  return stats+bar+(l.length?`<div class="cards">${l.map(p=>card(p,ps.get(p.id),kind)).join('')}</div>`:'<div class="empty">표시할 사람이 없어요.</div>');
+}
+function card(p,s,kind){
+  const late=s.since===null?'<span class="late">연락 기록 없음</span>':(s.since>=REMIND?`<span class="late">⚠ ${s.since}일 전 · 연락할 때예요</span>`:`${s.since}일 전`);
+  const prog=p.stage==='침례 후'?`공부 ${s.done}/50장${s.att!==null?` · 출석 ${s.att}%`:''}<div class="prog"><i style="width:${s.done*2}%"></i></div>`:`공부 챕터: ${s.lastSt?esc(s.lastSt.chapter):'-'}${s.att!==null?` · 출석 ${s.att}%`:''}`;
+  const conn=kind==='연결명단'?`<div class="row">📍 ${esc(p.connPlace||'장소 미입력')} · 📅 ${esc(p.connDate||'일자 미입력')}${p.connHow?' · '+esc(p.connHow):''}</div>`:'';
+  return `<div class="card" onclick="openPerson('${p.id}')"><h3>${esc(p.name)}<span class="tag ${p.stage==='침례 후'?'post':'pre'}">${p.stage}</span>${p.ageGroup?`<span class="tag">${esc(p.ageGroup)}</span>`:''}</h3>
+  <div class="sub">${esc(p.origin||'출신 미입력')}</div>${conn}
+  <div class="row">📞 ${esc(p.freq||'빈도 미정')} · 누적 ${s.count}회 · 마지막 ${late}</div>
+  <div class="row">${prog}</div></div>`;
+}
+function personSel(){return `<select onchange="F.person=this.value;render()"><option value="">전체 인원</option>${S.people.map(p=>`<option value="${p.id}" ${F.person===p.id?'selected':''}>${esc(p.name)}</option>`).join('')}</select>`}
+function studyView(){
+  const l=S.studies.filter(s=>(!F.person||s.personId===F.person)&&(!F.stage||s.stage===F.stage)).sort((a,b)=>byDate(b,a));
+  return `<div class="bar">${personSel()}<select onchange="F.stage=this.value;render()"><option value="">단계 전체</option>${opts(STAGES,F.stage)}</select><button class="btn" onclick="studyForm(F.person,'','','list')">＋ 공부 기록</button></div>
+  <div class="list">${l.length?l.map(studyItem).join(''):'<div class="empty">공부 기록이 없어요.</div>'}</div>`;
+}
+function studyItem(s){
+  const p=P(s.personId);
+  return `<div class="it" onclick="studyForm('${s.personId}','${s.id}','','list')"><div class="g"><b>${esc(p?p.name:s.name)}</b> <span class="tag ${s.stage==='침례 후'?'post':'pre'}">${s.stage}</span><div class="sub">${esc(s.date)} · 챕터 ${esc(s.chapter)}${S.chapters[Number(s.chapter)-1]?' '+esc(S.chapters[Number(s.chapter)-1]):''}</div></div>
+  <span class="tag" style="${s.understanding?'':'display:none'}">이해 ${esc(s.understanding)}</span><span class="tag">${s.attended==='O'?'출석':'결석'}</span>${s.half==='Y'?'<span class="tag">반차</span>':''}</div>`;
+}
+function contactView(){
+  const l=S.logs.filter(x=>!F.person||x.personId===F.person).sort((a,b)=>byDate(b,a));
+  return `<div class="bar">${personSel()}<button class="btn" onclick="contactForm()">＋ 연락 기록</button></div>
+  <div class="list">${l.length?l.map(x=>`<div class="it"><div class="g"><b>${esc((P(x.personId)||{}).name||x.name)}</b> <span class="tag">${esc(x.method)}</span><div class="sub">${esc(x.date)} ${esc(x.memo)}</div></div><button class="btn del sm" onclick="delLog('${x.id}')">삭제</button></div>`).join(''):'<div class="empty">연락 기록이 없어요.</div>'}</div>`;
+}
+
+/* ---------- 모달 ---------- */
+function openModal(h){$('#md').innerHTML=h;$('#ov').classList.add('on')}
+function closeModal(){$('#ov').classList.remove('on');render()}
+$('#ov').addEventListener('mousedown',e=>{if(e.target.id==='ov')closeModal()});
+let mp=null,mTab='info';
+function openPerson(id,kind){mp=id?P(id):newPerson({kind:kind||'관리목록'});mTab='info';personModal()}
+function personModal(){
+  const p=mp,isNew=!P(p.id);
+  const tabs=`<div class="tabs">${[['info','기본 정보'],['contact','연락 기록'],['study','공부·출석']].map(([k,n])=>`<button class="${k===mTab?'on':''}" onclick="switchTab('${k}')">${n}</button>`).join('')}</div>`;
+  let body='';
+  if(mTab==='info')body=`<div class="fg">
+  <label>이름<input id="f_name" value="${esc(p.name)}"></label>
+  <label>구분<select id="f_kind">${opts(KINDS,p.kind)}</select></label>
+  <label>단계<select id="f_stage">${opts(STAGES,p.stage)}</select></label>
+  <label>침례일<input type="date" id="f_bd" value="${esc(p.baptismDate)}"></label>
+  <label>어디서 왔는지 (출신·소속)<input id="f_origin" value="${esc(p.origin)}"></label>
+  <label>연령대<select id="f_age">${opts(AGES,p.ageGroup)}</select></label>
+  <label>연결 장소<input id="f_place" value="${esc(p.connPlace)}"></label>
+  <label>연결 일자<input type="date" id="f_cd" value="${esc(p.connDate)}"></label>
+  <label>연결 방법 (어떻게 연결됐는지)<input id="f_how" value="${esc(p.connHow)}"></label>
+  <label>연락 빈도<select id="f_freq">${opts(FREQS,p.freq)}</select></label>
+  <label>이전 연락 횟수 (앱 사용 전 누적)<input type="number" min="0" id="f_base" value="${Number(p.baseCount)||0}"></label>
+  <label class="full">메모<textarea id="f_memo">${esc(p.memo)}</textarea></label></div>
+  <div class="actions">${!isNew&&p.kind==='연결명단'?'<button class="btn sec" onclick="promote()">관리 목록으로 이동</button>':''}${!isNew?'<button class="btn del" onclick="delPerson()">삭제</button>':''}<span class="sp"></span><button class="btn sec" onclick="closeModal()">닫기</button><button class="btn" onclick="saveInfo()">저장</button></div>`;
+  else if(mTab==='contact'){
+    const s=pstats(p);
+    body=`<div class="note">누적 ${s.count}회 (이전 ${Number(p.baseCount)||0} + 앱 기록 ${s.logs.length}) · 마지막 연락 ${s.last||'-'}</div>
+    <div class="fg"><label>날짜<input type="date" id="c_date" value="${today()}"></label><label>방법<select id="c_m">${opts(METHODS)}</select></label><label class="full">메모<input id="c_memo"></label></div>
+    <div class="actions"><span class="sp"></span><button class="btn" onclick="addLog()">연락 기록 추가</button></div>
+    <div class="list" style="margin-top:12px">${s.logs.slice().reverse().map(x=>`<div class="it" style="cursor:default"><div class="g">${esc(x.date)} <span class="tag">${esc(x.method)}</span> ${esc(x.memo)}</div><button class="btn del sm" onclick="delLog('${x.id}',true)">삭제</button></div>`).join('')}</div>`;
+  }else{
+    const s=pstats(p);
+    body=`<div class="note">총 ${s.st.length}회 공부 · 출석률 ${s.att===null?'-':s.att+'%'}${p.stage==='침례 후'?` · 완료 챕터 ${s.done}/50`:''}</div>
+    ${p.stage==='침례 후'?`<div class="sub">침례 후 50 주제 — 번호를 눌러 기록하세요 <span class="leg"><b style="background:var(--hi)"></b>상<b style="background:var(--mid)"></b>중<b style="background:var(--lo)"></b>하<b style="background:#9aa"></b>이해도 미입력</span></div>${grid(p)}`:''}
+    <div class="actions"><span class="sp"></span><button class="btn" onclick="studyForm('${p.id}','','','person')">＋ 공부 기록 추가</button></div>
+    <div class="list" style="margin-top:10px">${s.st.slice().reverse().map(studyItem).join('')}</div>`;
+  }
+  openModal(`<h2>${isNew?'새 사람':esc(p.name)}<button class="x" onclick="closeModal()">×</button></h2>${tabs}${body}`);
+}
+function grid(p){
+  const recs=S.studies.filter(x=>x.personId===p.id&&x.stage==='침례 후');
+  let h='<div class="grid">';
+  for(let n=1;n<=50;n++){
+    const r=recs.filter(x=>String(x.chapter)===String(n)).sort(byDate).pop();
+    h+=`<button class="gc ${r?(UND[r.understanding]||'on'):''}" title="${esc(S.chapters[n-1])}" onclick="studyForm('${p.id}','${r?r.id:''}',${n},'person')">${n}</button>`;
+  }
+  return h+'</div>';
+}
+function collectInfo(){
+  const g=i=>$('#'+i).value.trim();
+  Object.assign(mp,{name:g('f_name'),kind:$('#f_kind').value,stage:$('#f_stage').value,baptismDate:$('#f_bd').value,origin:g('f_origin'),ageGroup:$('#f_age').value,connPlace:g('f_place'),connDate:$('#f_cd').value,connHow:g('f_how'),freq:$('#f_freq').value,baseCount:Number($('#f_base').value)||0,memo:$('#f_memo').value});
+}
+function saveInfo(keep){
+  collectInfo();
+  if(!mp.name){toast('이름을 입력해 주세요');return false}
+  const exist=P(mp.id),oldName=exist&&exist.name;
+  stamp(mp);
+  if(exist)Object.assign(exist,mp);else S.people.push(mp);
+  op('upsert','people',mp);
+  if(exist&&oldName!==mp.name){
+    S.logs.filter(l=>l.personId===mp.id).forEach(l=>{l.name=mp.name;op('upsert','logs',stamp(l))});
+    S.studies.filter(l=>l.personId===mp.id).forEach(l=>{l.name=mp.name;op('upsert','studies',stamp(l))});
+  }
+  if(keep===true)return true;
+  toast('저장했어요');closeModal();return true;
+}
+function switchTab(t){
+  if(mTab==='info'&&$('#f_name')){if(!saveInfo(true))return}
+  mp=P(mp.id)||mp;mTab=t;personModal();
+}
+function promote(){collectInfo();mp.kind='관리목록';saveInfo();}
+function delPerson(){
+  if(!confirm(`'${mp.name}' 님과 연락·공부 기록을 모두 삭제할까요?`))return;
+  S.logs.filter(l=>l.personId===mp.id).forEach(l=>op('delete','logs',l.id));
+  S.studies.filter(l=>l.personId===mp.id).forEach(l=>op('delete','studies',l.id));
+  S.logs=S.logs.filter(l=>l.personId!==mp.id);S.studies=S.studies.filter(l=>l.personId!==mp.id);
+  S.people=S.people.filter(p=>p.id!==mp.id);op('delete','people',mp.id);closeModal();
+}
+
+/* ---------- 연락 기록 ---------- */
+function addLog(){
+  const l=stamp({id:uid('l'),personId:mp.id,name:mp.name,date:$('#c_date').value||today(),method:$('#c_m').value,memo:$('#c_memo').value.trim()});
+  S.logs.push(l);op('upsert','logs',l);personModal();
+}
+function delLog(id,inModal){
+  if(!confirm('이 연락 기록을 삭제할까요?'))return;
+  S.logs=S.logs.filter(l=>l.id!==id);op('delete','logs',id);
+  if(inModal)personModal();else render();
+}
+function contactForm(){
+  openModal(`<h2>연락 기록 추가<button class="x" onclick="closeModal()">×</button></h2><div class="fg">
+  <label class="full">누구<select id="cf_p">${S.people.map(p=>`<option value="${p.id}" ${F.person===p.id?'selected':''}>${esc(p.name)}</option>`).join('')}</select></label>
+  <label>날짜<input type="date" id="c_date" value="${today()}"></label><label>방법<select id="c_m">${opts(METHODS)}</select></label><label class="full">메모<input id="c_memo"></label></div>
+  <div class="actions"><span class="sp"></span><button class="btn sec" onclick="closeModal()">취소</button><button class="btn" onclick="mp=P($('#cf_p').value);addLogGlobal()">저장</button></div>`);
+}
+function addLogGlobal(){
+  const l=stamp({id:uid('l'),personId:mp.id,name:mp.name,date:$('#c_date').value||today(),method:$('#c_m').value,memo:$('#c_memo').value.trim()});
+  S.logs.push(l);op('upsert','logs',l);toast('추가했어요');closeModal();
+}
+
+/* ---------- 공부 기록 ---------- */
+let back='list';
+function studyForm(pid,sid,chap,from){
+  back=from;
+  const s=sid?S.studies.find(x=>x.id===sid):null;
+  const p=P(pid||(s&&s.personId))||S.people[0];
+  const v=s||{stage:p.stage,chapter:chap||'',understanding:'',attended:'O',half:'N',date:today(),memo:''};
+  openModal(`<h2>공부 기록 ${s?'수정':'추가'}<button class="x" onclick="studyBack()">×</button></h2><div class="fg">
+  <label>누구<select id="s_p">${S.people.map(x=>`<option value="${x.id}" ${x.id===p.id?'selected':''}>${esc(x.name)}</option>`).join('')}</select></label>
+  <label>단계<select id="s_stage">${opts(STAGES,v.stage)}</select></label>
+  <label>챕터 (침례 후: 1~50)<input id="s_ch" list="chl" value="${esc(v.chapter)}"></label>
+  <label>날짜<input type="date" id="s_date" value="${esc(v.date)}"></label>
+  <label class="full">이해도<div class="radio">${['상','중','하'].map(u=>`<label><input type="radio" name="s_u" value="${u}" ${v.understanding===u?'checked':''}>${u}</label>`).join('')}<label><input type="radio" name="s_u" value="" ${!v.understanding?'checked':''}>미입력</label></div></label>
+  <label>출석<select id="s_att"><option value="O" ${v.attended==='O'?'selected':''}>출석</option><option value="X" ${v.attended==='X'?'selected':''}>결석</option></select></label>
+  <label>반차 여부<select id="s_half"><option value="N" ${v.half!=='Y'?'selected':''}>아니오</option><option value="Y" ${v.half==='Y'?'selected':''}>예</option></select></label>
+  <label class="full">메모<input id="s_memo" value="${esc(v.memo)}"></label></div>
+  <datalist id="chl">${Array.from({length:50},(_,i)=>`<option value="${i+1}">${esc(S.chapters[i])}</option>`).join('')}</datalist>
+  <div class="actions">${s?`<button class="btn del" onclick="delStudy('${s.id}')">삭제</button>`:''}<span class="sp"></span><button class="btn sec" onclick="studyBack()">취소</button><button class="btn" onclick="saveStudy('${s?s.id:''}')">저장</button></div>`);
+}
+function studyBack(){if(back==='person'&&mp&&P(mp.id)){mp=P(mp.id);mTab='study';personModal()}else closeModal()}
+function saveStudy(id){
+  const p=P($('#s_p').value),ch=$('#s_ch').value.trim();
+  if(!p||!ch){toast('사람과 챕터를 입력해 주세요');return}
+  const o=stamp({id:id||uid('s'),personId:p.id,name:p.name,stage:$('#s_stage').value,chapter:ch,understanding:(document.querySelector('input[name=s_u]:checked')||{}).value||'',attended:$('#s_att').value,half:$('#s_half').value,date:$('#s_date').value||today(),memo:$('#s_memo').value.trim()});
+  const i=S.studies.findIndex(x=>x.id===o.id);if(i>=0)S.studies[i]=o;else S.studies.push(o);
+  op('upsert','studies',o);mp=p;toast('저장했어요');studyBack();
+}
+function delStudy(id){
+  if(!confirm('이 공부 기록을 삭제할까요?'))return;
+  S.studies=S.studies.filter(x=>x.id!==id);op('delete','studies',id);studyBack();
+}
+
+/* ---------- 설정 ---------- */
+function openSettings(){
+  openModal(`<h2>설정 · 구글 시트 연동<button class="x" onclick="closeModal()">×</button></h2>
+  <div class="note">구글 시트의 Apps Script 웹 앱 URL을 붙여넣으세요. (설정 방법은 안내 참고)</div>
+  <div class="fg"><label class="full">웹 앱 URL<input id="cf_url" value="${esc(CFG.url)}" placeholder="https://script.google.com/macros/s/…/exec"></label>
+  <label class="full">토큰 (Apps Script의 TOKEN과 동일, 없으면 비움)<input id="cf_tok" value="${esc(CFG.token)}"></label></div>
+  <div class="actions"><button class="btn" onclick="saveCfg()">저장 및 연결 테스트</button></div>
+  <div class="actions"><button class="btn sec" onclick="upAll()">⬆ 이 기기 데이터를 시트로 올리기 (시트 덮어씀)</button><button class="btn sec" onclick="downAll()">⬇ 시트에서 불러오기 (이 기기 덮어씀)</button></div>
+  <div class="note">🔔 마지막 연락 후 ${REMIND}일이 지나면 앱 상단에 알림이 뜨고, 앱을 열 때 하루 한 번 브라우저 알림도 보내요. 앱을 열지 않아도 받으려면 Apps Script의 <b>installReminder</b>를 한 번 실행하세요(매일 아침 이메일).<div class="actions"><button class="btn sec sm" onclick="askNotify()">브라우저 알림 켜기</button></div></div>
+  <p class="sub">대기 중인 변경: ${Q.length}건 · 인터넷이 끊겨도 입력은 저장되고, 연결되면 자동 전송돼요.</p>
+  <h3 style="margin:14px 0 4px;font-size:15px">침례 후 50 주제 제목 (한 줄에 하나, 1번부터)</h3>
+  <textarea id="cf_ch" style="min-height:160px" placeholder="1번 제목&#10;2번 제목&#10;…">${esc(S.chapters.join('\n'))}</textarea>
+  <div class="actions"><span class="sp"></span><button class="btn" onclick="saveChapters()">제목 저장</button></div>`);
+}
+async function saveCfg(){
+  CFG={url:$('#cf_url').value.trim(),token:$('#cf_tok').value.trim()};
+  localStorage.setItem('mn_cfg',JSON.stringify(CFG));
+  if(!CFG.url){toast('연동을 해제했어요');setPill();return}
+  try{const r=await fetch(CFG.url+(CFG.url.includes('?')?'&':'?')+'token='+encodeURIComponent(CFG.token));const j=await r.json();if(!j.ok)throw new Error(j.error);toast('연결 성공 ✓');await flush()}
+  catch(e){toast('연결 실패: '+e.message)}
+}
+async function upAll(){
+  if(!CFG.url){toast('먼저 URL을 저장해 주세요');return}
+  if(!confirm('시트의 기존 내용이 이 기기 데이터로 덮어써집니다. 계속할까요?'))return;
+  try{syncState='sync';setPill();await api({replaceAll:{people:S.people,logs:S.logs,studies:S.studies,chapters:S.chapters}});Q=[];persist();syncState='ok';setPill();toast('시트로 올렸어요 ✓')}
+  catch(e){syncState='err';setPill();toast('실패: '+e.message)}
+}
+async function downAll(){
+  if(!CFG.url){toast('먼저 URL을 저장해 주세요');return}
+  if(!confirm('이 기기의 데이터가 시트 내용으로 덮어써집니다. 계속할까요?'))return;
+  try{await pull(true);syncState='ok';toast('불러왔어요 ✓');closeModal()}catch(e){toast('실패: '+e.message)}
+}
+function saveChapters(){
+  S.chapters=Array.from({length:50},(_,i)=>($('#cf_ch').value.split('\n')[i]||'').trim());
+  op('chapters',null,S.chapters);toast('저장했어요');
+}
+
+startup().then(notifyDue);
+</script>
+</body>
+</html>
